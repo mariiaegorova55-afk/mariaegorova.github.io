@@ -83,7 +83,7 @@ button {
   flex: 1;
   margin: var(--pad);
   min-height: 0;
-  background: #fff;
+  background: var(--bg);
   overflow: hidden;
   position: relative;
   display: flex;
@@ -147,6 +147,11 @@ button {
   letter-spacing: 0.01em;
   line-height: 1;
   margin-left: 0.02em;
+}
+
+/* small gap between the script E and "gorova" */
+.landing__name--right .landing__rest {
+  margin-left: 0.12em;
 }
 
 .landing__polaroid {
@@ -310,9 +315,10 @@ button {
 /* ========== PROJECTS ========== */
 
 .project {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 0.85rem;
+  row-gap: 0.9rem;
   scroll-margin-top: 1.5rem;
 }
 
@@ -321,6 +327,7 @@ button {
 }
 
 .project__header {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -354,6 +361,10 @@ button {
   pointer-events: none;
 }
 
+.project--resume .project__title {
+  pointer-events: auto;
+}
+
 .project__meta {
   font-size: 0.78rem;
   color: var(--ink-mute);
@@ -361,10 +372,7 @@ button {
 }
 
 .project__pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.85rem;
-  align-items: start;
+  display: contents;
 }
 
 .project__media {
@@ -381,14 +389,19 @@ button {
 }
 
 .project__motion {
-  display: grid;
-  min-height: 4rem;
+  position: relative;
+  width: 100%;
+  background: var(--bg-panel);
+  overflow: hidden;
 }
 
 .project__motion > img {
-  grid-area: 1 / 1;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
   opacity: 0;
   transition: none;
 }
@@ -399,11 +412,12 @@ button {
 }
 
 .project__summary {
+  grid-column: 1 / -1;
   margin: 0;
   font-size: 0.9rem;
   line-height: 1.55;
   color: var(--ink-soft);
-  max-width: 54ch;
+  max-width: none;
   font-weight: 300;
 }
 
@@ -498,6 +512,32 @@ button {
 .detail__gallery .project__media img {
   width: 100%;
   height: auto;
+}
+
+.detail__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.detail__label {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
+.detail__gallery--single {
+  grid-template-columns: 1fr;
+}
+
+.detail .project__media video {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: auto;
+  background: #141210;
 }
 
 /* process work under project details (works only) */
@@ -654,11 +694,15 @@ body.lightbox-open {
     gap: 0.75rem 1.35rem;
   }
 
-  .project__pair,
+  .project,
   .detail__hero,
   .detail__gallery,
   .detail__body {
     grid-template-columns: 1fr;
+  }
+
+  .project__summary {
+    grid-column: 1 / -1;
   }
 
   .landing__compose {

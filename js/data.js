@@ -40,7 +40,6 @@ window.PORTFOLIO = {
       staticImage: IMG("Scan (5).jpg"),
       motionImages: [
         IMG("2Q8A8071.jpg"),
-        IMG("2Q8A8106.jpg"),
         IMG("Scan 2 (3).jpg"),
         IMG("Scan 3 (4).jpg"),
         IMG("Scan 4 (4).jpg"),
@@ -51,7 +50,6 @@ window.PORTFOLIO = {
       gallery: [
         IMG("Scan (5).jpg"),
         IMG("2Q8A8071.jpg"),
-        IMG("2Q8A8106.jpg"),
         IMG("Scan 2 (3).jpg"),
         IMG("Scan 3 (4).jpg"),
         IMG("Scan 4 (4).jpg"),

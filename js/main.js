@@ -52,21 +52,139 @@
   }
 
   function startMotions() {
+    var reduce =
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var frames = document.querySelectorAll("[data-motion]");
+
+    function frameSrc(img) {
+      return img.getAttribute("data-src") || img.getAttribute("src");
+    }
+
+    function ensureSrc(img) {
+      if (img.getAttribute("src")) return;
+      var data = img.getAttribute("data-src");
+      if (data) img.setAttribute("src", data);
+    }
+
+    /* Opacity 0 stalls decoding in some browsers, so a waiting frame sits
+       underneath the current one instead of being hidden. */
+    function place(img, opacity, z) {
+      img.style.opacity = opacity;
+      img.style.zIndex = String(z);
+    }
+
     for (var f = 0; f < frames.length; f++) {
       (function (frame) {
         var imgs = frame.querySelectorAll("img");
         if (imgs.length < 2) return;
         var i = 0;
+        var running = false;
+        var timer = null;
+
         for (var j = 0; j < imgs.length; j++) {
-          if (j === 0) imgs[j].classList.add("is-active");
-          else imgs[j].classList.remove("is-active");
+          if (j === 0) {
+            imgs[j].classList.add("is-active");
+            place(imgs[j], "1", 1);
+          } else {
+            imgs[j].classList.remove("is-active");
+            place(imgs[j], "0", 0);
+          }
+          if (!imgs[j].getAttribute("src")) {
+            var parked = frameSrc(imgs[j]);
+            if (parked) imgs[j].setAttribute("data-src", parked);
+          }
         }
-        setInterval(function () {
-          imgs[i].classList.remove("is-active");
-          i = (i + 1) % imgs.length;
-          imgs[i].classList.add("is-active");
-        }, MOTION_MS);
+
+        function whenReady(img) {
+          ensureSrc(img);
+          if (!img.getAttribute("src")) return Promise.reject();
+          if (img !== imgs[i]) place(img, "1", 0);
+          return new Promise(function (resolve, reject) {
+            function finish() {
+              if (img.naturalWidth > 0) resolve();
+              else reject();
+            }
+            if (img.complete) {
+              finish();
+              return;
+            }
+            img.addEventListener("load", finish, { once: true });
+            img.addEventListener("error", function () { reject(); }, { once: true });
+          });
+        }
+
+        function warm(index) {
+          var img = imgs[index];
+          ensureSrc(img);
+          if (img !== imgs[i]) place(img, "1", 0);
+        }
+
+        function arm() {
+          if (timer || !running) return;
+          timer = setTimeout(function () {
+            timer = null;
+            showNext(0);
+          }, MOTION_MS);
+        }
+
+        function showNext(tries) {
+          if (!running) return;
+          if (tries >= imgs.length - 1) return;
+          var next = (i + 1 + tries) % imgs.length;
+          whenReady(imgs[next]).then(
+            function () {
+              if (!running) return;
+              var prev = i;
+              place(imgs[next], "1", 2);
+              requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                  if (!running) return;
+                  place(imgs[prev], "0", 0);
+                  imgs[prev].classList.remove("is-active");
+                  i = next;
+                  imgs[i].classList.add("is-active");
+                  warm((i + 1) % imgs.length);
+                  arm();
+                });
+              });
+            },
+            function () {
+              place(imgs[next], "0", 0);
+              showNext(tries + 1);
+            }
+          );
+        }
+
+        function start() {
+          if (running || reduce) return;
+          running = true;
+          warm((i + 1) % imgs.length);
+          arm();
+        }
+
+        function stop() {
+          running = false;
+          if (timer) {
+            clearTimeout(timer);
+            timer = null;
+          }
+        }
+
+        if ("IntersectionObserver" in window) {
+          var io = new IntersectionObserver(
+            function (entries) {
+              for (var e = 0; e < entries.length; e++) {
+                if (entries[e].isIntersecting) start();
+                else stop();
+              }
+            },
+            { rootMargin: "400px 0px" }
+          );
+          io.observe(frame);
+        } else {
+          start();
+        }
       })(frames[f]);
     }
   }
@@ -79,31 +197,37 @@
   function bindNavHighlight() {
     var works = document.getElementById("works");
     var archive = document.getElementById("archive");
-    var navs = document.querySelectorAll("[data-nav]");
+    var links = document.querySelectorAll(".sidebar__nav a");
+    var navs = [];
+    for (var i = 0; i < links.length; i++) {
+      var href = links[i].getAttribute("href") || "";
+      var hash = href.slice(href.indexOf("#") + 1);
+      if (hash === "works" || hash === "archive") navs.push(links[i]);
+    }
     if (!works || !navs.length) return;
 
     function setActive(name) {
-      for (var i = 0; i < navs.length; i++) {
-        if (navs[i].getAttribute("data-nav") === name) {
-          navs[i].classList.add("is-active");
-        } else {
-          navs[i].classList.remove("is-active");
-        }
+      for (var n = 0; n < navs.length; n++) {
+        var href = navs[n].getAttribute("href") || "";
+        var hash = href.slice(href.indexOf("#") + 1);
+        if (hash === name) navs[n].classList.add("is-active");
+        else navs[n].classList.remove("is-active");
       }
     }
 
-    window.addEventListener(
-      "scroll",
-      function () {
-        if (!archive) {
-          setActive("works");
-          return;
-        }
-        var aTop = archive.getBoundingClientRect().top;
-        setActive(aTop < window.innerHeight * 0.45 ? "archive" : "works");
-      },
-      { passive: true }
-    );
+    function update() {
+      if (!archive) {
+        setActive("works");
+        return;
+      }
+      /* switch once the archive heading is in the upper part of the screen */
+      var aTop = archive.getBoundingClientRect().top;
+      setActive(aTop < window.innerHeight * 0.4 ? "archive" : "works");
+    }
+
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    update();
   }
 
   /* ---------- lightbox on project detail pages ---------- */
